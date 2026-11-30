@@ -788,7 +788,7 @@ export default function ProfilPage() {
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-2 text-xs font-bold text-emerald-800 underline hover:text-emerald-950"
                     >
-                      <span>📄 Unduh / Lihat Sertifikat Resmi PDF</span>
+                      <span>Unduh PDF</span>
                       {acc.fileSize && <span>({acc.fileSize})</span>}
                       <span>&rarr;</span>
                     </a>
