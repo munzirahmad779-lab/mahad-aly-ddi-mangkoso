@@ -1,108 +1,84 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useMemo } from "react";
 import { motion } from "motion/react";
 import NumberTicker from "@/components/common/NumberTicker";
 import Image from "next/image";
 import Link from "next/link";
 import { useArticles } from "@/context/ArticleContext";
 import { INITIAL_HERO_SETTINGS } from "@/lib/mock-data";
-import { HeroSlideItem } from "@/lib/types";
+
+// Cadangan bila blok Profil Singkat belum termuat dari basis data:
+// bunyi persis teks Profil Singkat Katib Ma'had Aly (1 Des 2026).
+const KEKHASAN_CADANGAN: string[] = [
+  "Beasiswa full",
+  "Perkuliahan double degree dengan Kulliyah al-Ulum al-Islamiyyah al-Azhar University Cairo, Mesir",
+  "Mu'adalah M1 dengan S1 Kulliyah al-Ulum al-Islamiyyah al-Azhar University Cairo Mesir",
+  "Pengantar Kuliah Bahasa Arab",
+  "Semester Akhir di Cairo di bawah bimbingan Majelis al-Ilmi dari Masyayikh al-Azhar untuk tahqiq risalah ilmiahnya (penelitian sekrepsi)",
+  "Risalah ilmiahnya (Sekrepsi) berbahasa Arab dan munaqasyah berbahasa Arab oleh 2 munaqisy dakhiliy (internal) dan satu kharijiy (eksternal) dari mancanegara secara virtual (iftiradiy)",
+  "Akreditasi unggul (Mumtaz) dari Majelis Masyayikh, tahun 1447 H/2026 M"
+];
+
+const IDENTITAS_CADANGAN: string[] = [
+  "Nama: Pendidikan Tinggi Kader Ulama Ma'had Aly Pontren DDI Mangkoso",
+  "Terbentuk: Senin, 17 Rajab 1434 H/27 Mei 2013 M",
+  "Takhassus: Fiqh Ushul-Fiqh",
+  "Syu'bah: Fiqh al-Nawazil"
+];
 
 export default function Hero() {
-  const { heroSettings } = useArticles();
+  const { heroSettings, settings } = useArticles();
 
   const logoSrc = heroSettings?.logoUrl || "/image_067524.png";
   const metrics = heroSettings?.metrics || INITIAL_HERO_SETTINGS.metrics;
 
-  // Active Slides Array (from context or initial fallback)
-  const rawSlides: HeroSlideItem[] =
-    heroSettings?.slides && heroSettings.slides.length > 0
-      ? heroSettings.slides
-      : INITIAL_HERO_SETTINGS.slides || [];
+  // Kekhasan dibaca dari blok "Profil Singkat" pada data Profil
+  // (site_settings.customProfileSections) supaya satu sumber bunyi:
+  // perubahan di blok itu ikut tampil di hero beranda.
+  const blokProfil = useMemo(() => {
+    const sections = settings?.customProfileSections || [];
+    for (const s of sections) {
+      const b = (s.blocks || []).find(
+        (x) => (x.title || "").trim().toLowerCase() === "profil singkat"
+      );
+      if (b) return b;
+    }
+    return null;
+  }, [settings]);
 
-  const slides = rawSlides
-    .filter((s) => s.isActive !== false)
-    .sort((a, b) => (a.order || 0) - (b.order || 0));
+  const kekhasan: string[] =
+    blokProfil?.items && blokProfil.items.length > 0
+      ? blokProfil.items
+      : KEKHASAN_CADANGAN;
 
-  // Fallback single slide if slides list is completely empty
-  const defaultSlide: HeroSlideItem = {
-    id: "default-slide",
-    title: heroSettings?.title || "Pendidikan Tinggi Kader Ulama",
-    titleHighlight: heroSettings?.titleHighlight || "",
-    subtitle:
-      heroSettings?.subtitle ||
-      "Pusat kaderisasi ulama berwawasan wasathiyyah, berakar kuat pada tradisi sanad dan khazanah kitab klasik (Turats), serta berakhlakul karimah untuk kemaslahatan umat.",
-    arabicBismillah: heroSettings?.arabicBismillah || "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ",
-    cta1Text: heroSettings?.cta1Text || "Kenali Ma'had",
-    cta1Url: heroSettings?.cta1Url || "/tentang",
-    cta2Text: heroSettings?.cta2Text || "Baca Mimbar Kajian",
-    cta2Url: heroSettings?.cta2Url || "/artikel"
-  };
+  const identitas: string[] = blokProfil?.content
+    ? blokProfil.content
+        .split(/\n+/)
+        .map((t) => t.trim())
+        .filter(Boolean)
+    : IDENTITAS_CADANGAN;
 
-  const activeSlides = slides.length > 0 ? slides : [defaultSlide];
+  const basmalah =
+    heroSettings?.arabicBismillah || "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ";
+  const cta1Text = heroSettings?.cta1Text || "Kenali Ma'had";
+  const cta1Url = heroSettings?.cta1Url || "/tentang";
+  const cta2Text = heroSettings?.cta2Text || "Baca Mimbar Kajian";
+  const cta2Url = heroSettings?.cta2Url || "/artikel";
 
-  const [currentIndex, setCurrentIndex] = useState(0);
-
-  const nextSlide = useCallback(() => {
-    setCurrentIndex((prev) => (prev + 1) % activeSlides.length);
-  }, [activeSlides.length]);
-
-  // Auto-play interval timer for smooth background text transitions (if > 1 slide)
-  useEffect(() => {
-    if (activeSlides.length <= 1) return;
-    const intervalTime = heroSettings?.autoPlayInterval || 6000;
-    const timer = setInterval(() => {
-      nextSlide();
-    }, intervalTime);
-    return () => clearInterval(timer);
-  }, [activeSlides.length, heroSettings?.autoPlayInterval, nextSlide]);
-
-  const currentSlide = activeSlides[currentIndex] || defaultSlide;
-
-  // Parallax latar hero DILEPAS (perbaikan lag 25 Nov 2026): parallax yang
-  // digerakkan useScroll memaksa hitung dan gambar ulang lapisan latar
-  // seluas layar pada SETIAP gerakan scroll di seksi pertama, dan itulah
-  // yang terasa sebagai lag di awal scroll, terutama di HP. Lapisan latar
-  // kini diam; tampilan, susunan, dan isi hero tidak berubah.
-
-  // Judul tampil per kata (efek SplitText ala Magic UI/React Bits)
-  const titleWords = (currentSlide.title || "").split(/\s+/).filter(Boolean);
-  const highlightWords = (currentSlide.titleHighlight || "")
-    .split(/\s+/)
-    .filter(Boolean);
-  const wordReveal = (delay: number) => ({
-    initial: { y: "110%" },
-    animate: { y: 0 },
-    transition: { duration: 0.6, delay, ease: [0.22, 1, 0.36, 1] as const },
-  });
-
-  // pt desktop dinaikkan 48→56: sejak header Opsi C dua baris (lebih tinggi
-  // ±48px), lambang hero terlalu rapat ke header — kini ada ruang napas di
-  // atasnya (permintaan user 28 Okt 2026).
   return (
-    <section className="relative pt-40 pb-20 md:pt-56 md:pb-28 bg-mahad-green-dark text-white overflow-hidden flex items-center min-h-[90vh] select-none">
-      {/* Lapisan latar: pola Islami + gambar slide aktif (diam, tanpa parallax) */}
-      <div className="absolute inset-0 scale-[1.15] pointer-events-none">
+    <section className="relative pt-40 pb-20 md:pt-56 md:pb-28 bg-mahad-green-dark text-white overflow-hidden select-none">
+      {/* Lapisan latar: pola Islami diam + cahaya ambient (tanpa animasi berat) */}
+      <div className="absolute inset-0 pointer-events-none">
         <div className="absolute inset-0 bg-islamic-pattern opacity-60"></div>
-        {currentSlide.bgImageUrl && (
-          <div
-            className="absolute inset-0 bg-cover bg-center opacity-25 transition-opacity duration-700"
-            style={{ backgroundImage: `url('${currentSlide.bgImageUrl}')` }}
-          ></div>
-        )}
       </div>
-
-      {/* Ambient Glow Effects: gradasi radial menggantikan filter blur-3xl
-          (perbaikan lag 25 Nov 2026): cahaya yang sama, digambar sekali,
-          tanpa raster blur seluas 384px yang mahal di setiap repaint. */}
       <div className="absolute top-1/4 -right-20 w-96 h-96 pointer-events-none" style={{ background: "radial-gradient(closest-side, rgba(5,150,105,0.20), transparent)" }}></div>
       <div className="absolute -bottom-20 -left-20 w-96 h-96 pointer-events-none" style={{ background: "radial-gradient(closest-side, rgba(212,175,55,0.15), transparent)" }}></div>
 
-      <div className="relative max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center z-10 w-full">
+      <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 text-center z-10 w-full">
         {/* Logo Ma'had Aly DDI Mangkoso (Clean Original View) */}
         <div className="inline-block relative mb-6">
-          <div className="w-28 h-28 sm:w-36 sm:h-36 mx-auto relative drop-shadow-2xl hover:scale-105 transition-transform">
+          <div className="w-28 h-28 sm:w-36 sm:h-36 mx-auto relative drop-shadow-2xl">
             <Image
               src={logoSrc}
               alt="Logo Ma'had Aly DDI Mangkoso"
@@ -114,7 +90,7 @@ export default function Hero() {
           </div>
         </div>
 
-        {/* Nama lembaga sebagai judul utama halaman (H1 tetap, tidak ikut berganti slide) */}
+        {/* Nama lembaga sebagai judul utama halaman (H1) */}
         <motion.h1
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
@@ -125,85 +101,116 @@ export default function Hero() {
         </motion.h1>
 
         {/* Kaligrafi Basmalah / Motto */}
-        {currentSlide.arabicBismillah && (
+        {basmalah && (
           <motion.div
-            key={`basmalah-${currentSlide.id}`}
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.7, delay: 0.05, ease: "easeOut" }}
             className="font-serif text-mahad-gold text-2xl sm:text-3xl mb-5 tracking-wide"
             dir="rtl"
           >
-            {currentSlide.arabicBismillah}
+            {basmalah}
           </motion.div>
         )}
 
-        {/* Judul Slide Utama & Subtitle */}
-        <div key={currentSlide.id}>
-          <h2 className="font-serif font-bold text-3xl sm:text-5xl lg:text-6xl text-white tracking-tight leading-tight sm:leading-snug max-w-4xl mx-auto">
-            {titleWords.map((word, i) => (
-              <span key={`t-${i}`} className="inline-block overflow-hidden align-bottom pb-2 -mb-2">
-                <motion.span className="inline-block will-change-transform" {...wordReveal(0.15 + i * 0.05)}>
-                  {word}
-                  {"\u00A0"}
-                </motion.span>
-              </span>
-            ))}
-            {highlightWords.length > 0 && (
-              <span className="text-mahad-gold block sm:inline-block mt-1 sm:mt-0">
-                {highlightWords.map((word, i) => (
-                  <span key={`h-${i}`} className="inline-block overflow-hidden align-bottom pb-2 -mb-2">
-                    <motion.span
-                      className="inline-block will-change-transform"
-                      {...wordReveal(0.15 + (titleWords.length + i) * 0.05)}
-                    >
-                      {word}
-                      {"\u00A0"}
-                    </motion.span>
-                  </span>
-                ))}
-              </span>
-            )}
-          </h2>
+        {/* Judul Kekhasan */}
+        <motion.p
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.7, delay: 0.1, ease: "easeOut" }}
+          className="text-mahad-gold font-bold tracking-[0.3em] text-xs sm:text-sm uppercase mb-3"
+        >
+          Profil Singkat
+        </motion.p>
+        <motion.h2
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.7, delay: 0.15, ease: "easeOut" }}
+          className="font-serif font-bold text-3xl sm:text-5xl lg:text-6xl text-white tracking-tight leading-tight max-w-4xl mx-auto"
+        >
+          Kekhasan Ma'had Aly
+        </motion.h2>
 
-          {/* Deskripsi Subtitle */}
-          <motion.p
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, delay: 0.45, ease: "easeOut" }}
-            className="mt-5 max-w-3xl mx-auto text-base sm:text-lg lg:text-xl text-emerald-100/90 font-normal leading-relaxed"
-          >
-            {currentSlide.subtitle}
-          </motion.p>
-
-          {/* CTA Buttons */}
+        {/* Baris identitas lembaga dari Profil Singkat */}
+        {identitas.length > 0 && (
           <motion.div
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, delay: 0.6, ease: "easeOut" }}
-            className="mt-9 flex flex-col sm:flex-row gap-4 justify-center items-center"
+            transition={{ duration: 0.7, delay: 0.25, ease: "easeOut" }}
+            className="mt-6 flex flex-wrap justify-center gap-x-7 gap-y-2 text-sm sm:text-base text-emerald-100/90"
           >
-            {currentSlide.cta1Text && (
-              <Link
-                href={currentSlide.cta1Url || "/artikel"}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-mahad-gold hover:bg-yellow-400 text-mahad-green-dark font-bold px-8 py-3.5 rounded-full shadow-lg hover:shadow-xl transition-all duration-200 transform hover:-translate-y-0.5"
-              >
-                <span>{currentSlide.cta1Text}</span>
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" />
-                </svg>
-              </Link>
-            )}
-            {currentSlide.cta2Text && (
-              <Link
-                href={currentSlide.cta2Url || "/skripsi"}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 border-2 border-mahad-gold text-mahad-gold hover:bg-mahad-gold hover:text-mahad-green-dark font-bold px-8 py-3.5 rounded-full transition-all duration-200"
-              >
-                <span>{currentSlide.cta2Text}</span>
-              </Link>
-            )}
+            {identitas.map((line, i) => {
+              const idx = line.indexOf(":");
+              const label = idx > 0 ? line.slice(0, idx) : "";
+              const value = idx > 0 ? line.slice(idx + 1).trim() : line;
+              return (
+                <span key={i} className="inline-flex items-baseline gap-1.5">
+                  {label && (
+                    <span className="text-mahad-gold font-semibold">{label}:</span>
+                  )}
+                  <span>{value}</span>
+                </span>
+              );
+            })}
           </motion.div>
+        )}
+
+        {/* Kisi Kekhasan */}
+        <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 text-left max-w-5xl mx-auto">
+          {kekhasan.map((item, i) => {
+            const terakhir = i === kekhasan.length - 1;
+            return (
+              <motion.div
+                key={i}
+                initial={{ opacity: 0, y: 18 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.55, delay: 0.3 + i * 0.07, ease: "easeOut" }}
+                className={`rounded-2xl border p-5 flex items-start gap-3 ${
+                  terakhir
+                    ? "sm:col-span-2 lg:col-span-3 border-mahad-gold/50 bg-mahad-gold/10"
+                    : "border-emerald-800/80 bg-white/5"
+                }`}
+              >
+                <span className="shrink-0 mt-0.5 inline-flex items-center justify-center w-7 h-7 rounded-full bg-mahad-gold/15 text-mahad-gold">
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
+                  </svg>
+                </span>
+                <span className="text-emerald-50/95 leading-relaxed text-sm sm:text-base">
+                  {item}
+                </span>
+              </motion.div>
+            );
+          })}
         </div>
+
+        {/* CTA Buttons */}
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.7, delay: 0.6, ease: "easeOut" }}
+          className="mt-10 flex flex-col sm:flex-row gap-4 justify-center items-center"
+        >
+          {cta1Text && (
+            <Link
+              href={cta1Url || "/artikel"}
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-mahad-gold hover:bg-yellow-400 text-mahad-green-dark font-bold px-8 py-3.5 rounded-full shadow-lg hover:shadow-xl transition-all duration-200 transform hover:-translate-y-0.5"
+            >
+              <span>{cta1Text}</span>
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" />
+              </svg>
+            </Link>
+          )}
+          {cta2Text && (
+            <Link
+              href={cta2Url || "/skripsi"}
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 border-2 border-mahad-gold text-mahad-gold hover:bg-mahad-gold hover:text-mahad-green-dark font-bold px-8 py-3.5 rounded-full transition-all duration-200"
+            >
+              <span>{cta2Text}</span>
+            </Link>
+          )}
+        </motion.div>
 
         {/* Dynamic Metrics Grid */}
         {metrics && metrics.length > 0 && (
