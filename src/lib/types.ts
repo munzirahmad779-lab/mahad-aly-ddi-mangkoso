@@ -883,6 +883,16 @@ export interface SheetSyncPayload<T> {
   items: T[];
   meta: SheetSyncMeta;
 }
+export type GayaDaftarProfil = "kotak" | "garis" | "langkah" | "sorotan" | "angka" | "cek" | "panah";
+
+export interface CustomProfileBlock {
+  title: string;
+  content?: string;
+  items?: string[];
+  itemsTitle?: string;
+  itemsStyle?: GayaDaftarProfil;
+}
+
 export interface CustomProfileSection {
   id: string;
   slug: string;
@@ -892,7 +902,8 @@ export interface CustomProfileSection {
   content?: string;
   items?: string[];
   itemsTitle?: string;
-  itemsStyle?: "kotak" | "garis" | "langkah" | "sorotan" | "angka" | "cek" | "panah";
+  itemsStyle?: GayaDaftarProfil;
+  blocks?: CustomProfileBlock[];
   imageUrl?: string;
   updatedAt?: string;
 }
