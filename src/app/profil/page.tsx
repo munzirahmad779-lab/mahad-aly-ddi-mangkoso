@@ -4,7 +4,7 @@ import { useState, useEffect, useMemo } from "react";
 import { useArticles } from "@/context/ArticleContext";
 import EntityPhoto from "@/components/common/EntityPhoto";
 import HistoryTimeline, { entriesFromText, entriesFromStored, HistoryEntry } from "@/components/common/HistoryTimeline";
-import { CustomProfileSection } from "@/lib/types";
+import { CustomProfileSection, CustomProfileBlock } from "@/lib/types";
 
 /** Kerangka kartu katalog selama data server dimuat — mencegah kedipan data contoh/mock. */
 function CatalogSkeleton({ variant, count = 3 }: { variant: "masyayikh" | "sarana"; count?: number }) {
@@ -144,6 +144,60 @@ function DaftarButir({ items, gaya }: { items: string[]; gaya?: string }) {
           </p>
         </div>
       ))}
+    </div>
+  );
+}
+
+/** Panel di dalam panel: tiap blok menjadi kartu yang bisa diklik untuk membuka isinya, satu terbuka pada satu waktu. */
+function PanelBlok({ blocks }: { blocks: CustomProfileBlock[] }) {
+  const [terbuka, setTerbuka] = useState<number | null>(0);
+  return (
+    <div className="space-y-3.5">
+      {blocks.map((blok, bi) => {
+        const buka = terbuka === bi;
+        return (
+          <div key={bi} className="rounded-2xl border border-slate-200 bg-white overflow-hidden">
+            <button
+              type="button"
+              onClick={() => setTerbuka(buka ? null : bi)}
+              aria-expanded={buka}
+              className="w-full flex items-center gap-3 text-left px-5 py-4 cursor-pointer"
+            >
+              <span className="w-7 h-[3px] bg-mahad-gold rounded-full shrink-0"></span>
+              <span className="font-serif font-bold text-lg sm:text-xl text-emerald-950 flex-1">
+                {blok.title}
+              </span>
+              <svg
+                viewBox="0 0 20 20"
+                fill="currentColor"
+                aria-hidden="true"
+                className={`w-5 h-5 text-emerald-800 shrink-0 transition-transform duration-300 ${buka ? "rotate-180" : ""}`}
+              >
+                <path fillRule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.17l3.71-3.94a.75.75 0 1 1 1.08 1.04l-4.25 4.5a.75.75 0 0 1-1.08 0l-4.25-4.5a.75.75 0 0 1 .02-1.06z" clipRule="evenodd" />
+              </svg>
+            </button>
+            {buka && (
+              <div className="px-5 pb-5 pt-4 border-t border-slate-100 space-y-4">
+                {blok.content && (
+                  <div className="text-slate-700 leading-relaxed text-sm sm:text-base whitespace-pre-line">
+                    {blok.content}
+                  </div>
+                )}
+                {blok.items && blok.items.length > 0 && (
+                  <div className="space-y-3">
+                    {blok.itemsTitle && (
+                      <h4 className="font-bold text-xs sm:text-sm uppercase tracking-wider text-emerald-900">
+                        {blok.itemsTitle}
+                      </h4>
+                    )}
+                    <DaftarButir items={blok.items} gaya={blok.itemsStyle} />
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -781,31 +835,7 @@ export default function ProfilPage() {
               )}
 
               {currentCustom.section?.blocks && currentCustom.section.blocks.length > 0 ? (
-                <div className="space-y-10">
-                  {currentCustom.section.blocks.map((blok, bi) => (
-                    <section key={bi} className="space-y-4">
-                      <h3 className="font-serif font-bold text-xl sm:text-2xl text-emerald-950 flex items-center gap-3">
-                        <span className="w-7 h-[3px] bg-mahad-gold rounded-full shrink-0"></span>
-                        {blok.title}
-                      </h3>
-                      {blok.content && (
-                        <div className="text-slate-700 leading-relaxed text-sm sm:text-base whitespace-pre-line">
-                          {blok.content}
-                        </div>
-                      )}
-                      {blok.items && blok.items.length > 0 && (
-                        <div className="space-y-3">
-                          {blok.itemsTitle && (
-                            <h4 className="font-bold text-xs sm:text-sm uppercase tracking-wider text-emerald-900">
-                              {blok.itemsTitle}
-                            </h4>
-                          )}
-                          <DaftarButir items={blok.items} gaya={blok.itemsStyle} />
-                        </div>
-                      )}
-                    </section>
-                  ))}
-                </div>
+                <PanelBlok blocks={currentCustom.section.blocks} />
               ) : (
                 <>
                   {currentCustom.section?.content ? (
