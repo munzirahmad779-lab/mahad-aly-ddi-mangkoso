@@ -887,9 +887,11 @@ export interface CustomProfileSection {
   id: string;
   slug: string;
   title: string;
+  kicker?: string;
   subtitle?: string;
   content?: string;
   items?: string[];
+  itemsTitle?: string;
   imageUrl?: string;
   updatedAt?: string;
 }
