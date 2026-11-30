@@ -170,9 +170,9 @@ export const INITIAL_ORGANIZATION_MEMBERS: OrganizationMember[] = [
 ];
 
 export const INITIAL_SETTINGS: SiteSettings = {
-  institutionName: "Ma'had Aly Pendidikan Tinggi Kader Ulama DDI Abdurrahman Ambo Dalle, Mangkoso",
+  institutionName: "Pendidikan Tinggi Kader Ulama Ma'had Aly Pontren DDI Mangkoso",
   takhassus: "Fiqh wa Usuluhu (Fiqh dan Ushul Fikih)",
-  focusField: "Fiqh Mu'asarah (الفقه المعاصر) — Fiqh Kontemporer",
+  focusField: "Fiqh al-Nawazil (فقه النوازل)",
   mudirName: "AGH. Prof. Dr. M. Faried Wadjedy, MA",
   establishedDate: "10 Ramadhani 1439 H / 25 Mei 2018 M",
   location: "Kab. Barru, Sulawesi Selatan",
