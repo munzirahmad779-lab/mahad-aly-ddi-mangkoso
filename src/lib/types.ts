@@ -892,6 +892,7 @@ export interface CustomProfileSection {
   content?: string;
   items?: string[];
   itemsTitle?: string;
+  itemsStyle?: "kotak" | "garis" | "langkah" | "sorotan" | "angka" | "cek" | "panah";
   imageUrl?: string;
   updatedAt?: string;
 }

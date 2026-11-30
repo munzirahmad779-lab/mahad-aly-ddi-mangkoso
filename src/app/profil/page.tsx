@@ -689,21 +689,115 @@ export default function ProfilPage() {
                       {currentCustom.section.itemsTitle}
                     </h3>
                   )}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-                    {currentCustom.section.items.map((item, idx) => (
-                      <div
-                        key={idx}
-                        className="p-4 bg-emerald-50/60 rounded-xl border border-emerald-100 flex items-start gap-3 hover:bg-emerald-50 transition"
-                      >
-                        <span className="w-6 h-6 rounded-full bg-emerald-800 text-white font-bold text-xs flex items-center justify-center shrink-0 mt-0.5 shadow-sm">
-                          {idx + 1}
-                        </span>
-                        <p className="text-xs sm:text-sm font-medium text-slate-800 leading-relaxed">
-                          {item}
-                        </p>
+                  {(() => {
+                    const items = currentCustom.section.items;
+                    const gaya = currentCustom.section.itemsStyle || "kotak";
+                    if (gaya === "langkah") {
+                      return (
+                        <ol>
+                          {items.map((item, idx) => (
+                            <li key={idx} className="relative flex gap-4 pb-5 last:pb-0">
+                              {idx < items.length - 1 && (
+                                <span className="absolute left-[15px] top-9 bottom-0 w-px bg-emerald-200" aria-hidden="true"></span>
+                              )}
+                              <span className="w-8 h-8 rounded-full bg-emerald-800 text-white font-bold text-sm flex items-center justify-center shrink-0 shadow-sm z-10">
+                                {idx + 1}
+                              </span>
+                              <p className="text-sm sm:text-base font-medium text-slate-800 leading-relaxed pt-1">{item}</p>
+                            </li>
+                          ))}
+                        </ol>
+                      );
+                    }
+                    if (gaya === "garis") {
+                      return (
+                        <ul className="divide-y divide-slate-100">
+                          {items.map((item, idx) => (
+                            <li key={idx} className="flex items-start gap-3 py-3 first:pt-0 last:pb-0">
+                              <span className="w-2 h-2 bg-mahad-gold rounded-[2px] shrink-0 mt-2"></span>
+                              <p className="text-sm sm:text-base text-slate-800 leading-relaxed">{item}</p>
+                            </li>
+                          ))}
+                        </ul>
+                      );
+                    }
+                    if (gaya === "sorotan") {
+                      return (
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                          {items.map((item, idx) => {
+                            const potong = item.indexOf(" (");
+                            const kepala = potong > 0 ? item.slice(0, potong) : item;
+                            const ekor = potong > 0 ? item.slice(potong + 2).replace(/\)\s*/, ", ").replace(/,$/, "") : "";
+                            return (
+                              <div key={idx} className="p-5 rounded-xl border border-emerald-100 bg-gradient-to-b from-emerald-50/80 to-white text-center space-y-1.5">
+                                <p className="font-serif font-bold text-2xl text-emerald-900">{kepala}</p>
+                                {ekor && <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">{ekor}</p>}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      );
+                    }
+                    if (gaya === "cek") {
+                      return (
+                        <ul className="space-y-2.5">
+                          {items.map((item, idx) => (
+                            <li key={idx} className="flex items-start gap-3">
+                              <span className="w-6 h-6 rounded-full bg-emerald-100 text-emerald-800 flex items-center justify-center shrink-0 mt-0.5">
+                                <svg viewBox="0 0 20 20" fill="currentColor" className="w-3.5 h-3.5" aria-hidden="true">
+                                  <path fillRule="evenodd" d="M16.7 5.3a1 1 0 0 1 0 1.4l-7 7a1 1 0 0 1-1.4 0l-3-3a1 1 0 1 1 1.4-1.4L9 11.6l6.3-6.3a1 1 0 0 1 1.4 0z" clipRule="evenodd" />
+                                </svg>
+                              </span>
+                              <p className="text-sm sm:text-base text-slate-800 leading-relaxed">{item}</p>
+                            </li>
+                          ))}
+                        </ul>
+                      );
+                    }
+                    if (gaya === "angka") {
+                      return (
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-5">
+                          {items.map((item, idx) => (
+                            <div key={idx} className="flex items-start gap-4">
+                              <span className="font-serif font-bold text-3xl leading-none text-emerald-800/25 select-none">
+                                {String(idx + 1).padStart(2, "0")}
+                              </span>
+                              <p className="text-sm sm:text-base text-slate-800 leading-relaxed">{item}</p>
+                            </div>
+                          ))}
+                        </div>
+                      );
+                    }
+                    if (gaya === "panah") {
+                      return (
+                        <ul className="space-y-3">
+                          {items.map((item, idx) => (
+                            <li key={idx} className="flex items-start gap-3">
+                              <span className="text-mahad-gold font-bold text-lg leading-none mt-0.5" aria-hidden="true">→</span>
+                              <p className="text-sm sm:text-base font-medium text-slate-800 leading-relaxed">{item}</p>
+                            </li>
+                          ))}
+                        </ul>
+                      );
+                    }
+                    return (
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                        {items.map((item, idx) => (
+                          <div
+                            key={idx}
+                            className="p-4 bg-emerald-50/60 rounded-xl border border-emerald-100 flex items-start gap-3 hover:bg-emerald-50 transition"
+                          >
+                            <span className="w-6 h-6 rounded-full bg-emerald-800 text-white font-bold text-xs flex items-center justify-center shrink-0 mt-0.5 shadow-sm">
+                              {idx + 1}
+                            </span>
+                            <p className="text-xs sm:text-sm font-medium text-slate-800 leading-relaxed">
+                              {item}
+                            </p>
+                          </div>
+                        ))}
                       </div>
-                    ))}
-                  </div>
+                    );
+                  })()}
                 </div>
               )}
             </div>
