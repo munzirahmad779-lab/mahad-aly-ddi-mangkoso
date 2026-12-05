@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useArticles } from "@/context/ArticleContext";
 import { CardViewCount } from "@/components/common/ViewCount";
-import GambarAman from "@/components/common/GambarAman";
+import FotoUtuh from "@/components/common/FotoUtuh";
 import {
   KARTU_GABUNGAN_HARI_GURU,
   adalahTulisanHariGuru,
@@ -51,10 +51,11 @@ export default function BeritaPage() {
                 {/* Gambar Sampul (Opsional) */}
                 {item.imageUrl ? (
                   <div className="relative aspect-video w-full overflow-hidden bg-slate-100">
-                    <GambarAman
+                    <FotoUtuh
                       src={item.imageUrl}
                       alt={item.title}
-                      className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500"
+                      className="w-full h-full"
+                      kelasGambar="group-hover:scale-105 transition-transform duration-500"
                       loading="lazy"
                     />
                     <div className="absolute top-3 left-3 flex gap-2">

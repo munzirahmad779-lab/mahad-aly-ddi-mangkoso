@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Article } from "@/lib/types";
 import { CardViewCount } from "@/components/common/ViewCount";
-import GambarAman from "@/components/common/GambarAman";
+import FotoUtuh from "@/components/common/FotoUtuh";
 
 interface ArticleCardProps {
   article: Article;
@@ -58,11 +58,11 @@ export default function ArticleCard({ article }: ArticleCardProps) {
             href={`/artikel/${article.slug}`}
             className="block relative aspect-video w-full overflow-hidden bg-slate-100"
           >
-            <GambarAman
+            <FotoUtuh
               src={article.imageUrl}
               alt={article.title}
               loading="lazy"
-              className="absolute inset-0 w-full h-full object-cover object-top"
+              className="absolute inset-0"
             />
           </Link>
         )}
