@@ -54,12 +54,18 @@ export default function AllArticlesPage() {
   // Alumni, Mahasiswa. Kelompok dibaca dari peran penulis (authorRole);
   // peran yang tidak menyebut dosen/alumni tergolong mahasiswa, sesuai
   // keadaan data saat ini yang seluruhnya mahasantri.
-  const [kelompok, setKelompok] = useState<"semua" | "dosen" | "alumni" | "mahasiswa">("semua");
-  const kelompokPenulis = (a: Article): "dosen" | "alumni" | "mahasiswa" => {
+  // Koreksi user 5 Des 2026: para masyayikh BUKAN dosen. Peran yang
+  // menyebut masyayikh masuk kelompoknya sendiri, "Masyayikh", dan
+  // tidak lagi digabung ke kelompok Dosen (sebelumnya tulisan Gurutta
+  // Moh. Asy'ari yang berperan Masyayikh ikut tersaring sebagai dosen).
+  const [kelompok, setKelompok] = useState<"semua" | "masyayikh" | "dosen" | "alumni" | "mahasiswa">("semua");
+  const kelompokPenulis = (a: Article): "masyayikh" | "dosen" | "alumni" | "mahasiswa" => {
     const r = (a.authorRole || "").toLowerCase();
+    if (r.includes("masyayikh")) {
+      return "masyayikh";
+    }
     if (
       r.includes("dosen") ||
-      r.includes("masyayikh") ||
       r.includes("pimpinan") ||
       r.includes("mudir") ||
       r.includes("rektor")
@@ -71,6 +77,7 @@ export default function AllArticlesPage() {
   };
   const KELOMPOK_LABEL: Record<string, string> = {
     semua: "Semua Penulis",
+    masyayikh: "Masyayikh",
     dosen: "Dosen",
     alumni: "Alumni",
     mahasiswa: "Mahasiswa"
@@ -257,7 +264,7 @@ export default function AllArticlesPage() {
             <span className="text-xs font-bold text-slate-500 mr-1">
               Kelompok Penulis:
             </span>
-            {(["semua", "dosen", "alumni", "mahasiswa"] as const).map((k) => {
+            {(["semua", "masyayikh", "dosen", "alumni", "mahasiswa"] as const).map((k) => {
               const jumlah =
                 k === "semua"
                   ? activeArticles.length
