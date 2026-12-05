@@ -62,7 +62,7 @@ export default function ArticleCard({ article }: ArticleCardProps) {
               src={article.imageUrl}
               alt={article.title}
               loading="lazy"
-              className="absolute inset-0 w-full h-full object-cover"
+              className="absolute inset-0 w-full h-full object-cover object-top"
             />
           </Link>
         )}

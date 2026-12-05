@@ -118,7 +118,7 @@ export default function BeritaDetailPage({ params, beritaAwal }: BeritaDetailPag
             <GambarAman
               src={item.imageUrl}
               alt={item.title}
-              className="absolute inset-0 w-full h-full object-cover"
+              className="absolute inset-0 w-full h-full object-cover object-top"
             />
           </div>
         )}

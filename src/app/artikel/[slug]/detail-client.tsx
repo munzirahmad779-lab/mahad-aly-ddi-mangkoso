@@ -218,13 +218,17 @@ export default function ArticleDetailPage({ params, artikelAwal }: ArticleDetail
       <div ref={bodyRef} className="relative max-w-[46rem] mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-10">
         <ReadingBeam targetRef={bodyRef} />
 
-        {/* Foto utama artikel dari thumbnail_url basis data, bila ada */}
+        {/* Foto utama artikel dari thumbnail_url basis data, bila ada.
+            object-top wajib: foto pemateri umumnya potret, dan tambatan
+            tengah memotong kepala/peci beliau (keluhan user 5 Des 2026
+            pada foto artikel 84); tambatan atas menjaga kepala utuh,
+            yang terpotong bagian bawah foto. */}
         {article.imageUrl && (
           <figure className="relative aspect-video w-full overflow-hidden rounded-2xl border border-slate-200 shadow-sm bg-slate-100">
             <GambarAman
               src={article.imageUrl}
               alt={article.title}
-              className="absolute inset-0 w-full h-full object-cover"
+              className="absolute inset-0 w-full h-full object-cover object-top"
             />
           </figure>
         )}
