@@ -1,13 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/server";
-import { sendSubmissionEmailToAdmin } from "@/lib/email/service";
+import { sendSubmissionEmailToAdmin, sendConfirmationEmailToAuthor } from "@/lib/email/service";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
 // Route khusus laman cabang Kelompok Kajian Fiqh Kontemporer di situs
 // bacaan (GitHub Pages). Formulirnya sengaja sederhana: nama pengirim,
-// nomor WhatsApp, nama kelompok atau tema, judul, dan berkas Word.
+// nomor WhatsApp, email kampus pengirim, nama kelompok atau tema, judul,
+// dan berkas Word.
 // Naskah tetap masuk ke tabel submissions yang sama dengan laman Kirim
 // Tulisan utama dan berkasnya tetap diteruskan sebagai lampiran email
 // ke redaksi, dengan penanda sumber "kelompok-fiqh" pada metadata.
@@ -53,12 +54,22 @@ export async function POST(req: NextRequest) {
     const nama = (formData.get("nama") as string)?.trim();
     const hpMentah = (formData.get("hp") as string)?.trim() || "";
     const hp = hpMentah.replace(/[^\d+]/g, "");
+    const emailPengirim = ((formData.get("email") as string) || "").trim().toLowerCase();
     const kelompok = (formData.get("kelompok") as string)?.trim();
     const sebagai = (formData.get("sebagai") as string)?.trim() || "";
     const angkatanMentah = (formData.get("angkatan") as string)?.trim() || "";
     const judul = (formData.get("judul") as string)?.trim();
     const originalitas = formData.get("originalitas");
     const file = formData.get("file") as File | null;
+
+    // 0. Validasi email kampus pengirim: wajib diisi dan formatnya harus
+    // sah. Email inilah yang tercatat sebagai email kiriman, supaya tiap
+    // kiriman terpisah per email asli pengirimnya. Domain tidak dikunci;
+    // yang diperiksa hanya format alamatnya, sama seperti route utama.
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailPengirim || !emailRegex.test(emailPengirim)) {
+      return json(req, { error: "Email kampus wajib diisi dengan alamat email yang benar. Periksa kembali email kampusmu." }, 400);
+    }
 
     // 1. Validasi field wajib
     if (!nama || !hp || !kelompok || !judul || !file) {
@@ -161,10 +172,10 @@ export async function POST(req: NextRequest) {
       ? `${(file.size / (1024 * 1024)).toFixed(1)} MB`
       : `${Math.round(file.size / 1024)} KB`;
 
-    // Jalur cabang tidak meminta email penulis; kontak resmi pengirim
-    // adalah nomor WhatsApp. Kolom email diisi alamat penampung internal
-    // yang memuat nomor WhatsApp pengirim dan ditandai jelas pada metadata.
-    const emailPenampung = `kelompok-fiqh-${digitHp}@mahadaly-ddimangkoso.ac.id`;
+    // Email yang tercatat adalah email kampus pengirim sendiri (sudah
+    // divalidasi formatnya di atas), bukan alamat penampung, supaya
+    // kiriman terpisah per email asli pengirim. Nomor WhatsApp tetap
+    // menjadi kontak yang dihubungi redaksi.
     const abstrakPenampung =
       "Naskah program Kelompok Kajian Fiqh Kontemporer, dikirim lewat laman cabang Kelompok Fiqh. Abstrak dan kata kunci berada di dalam berkas Word terlampir.";
     const kategoriNama = "Fiqh Kontemporer (Program Kelompok Kajian Fiqh)";
@@ -177,14 +188,14 @@ export async function POST(req: NextRequest) {
       hp,
       kelompok,
       ...(dariAlumni && angkatan ? { angkatan } : {}),
-      emailPenampung,
+      emailPengirim,
       fileName: file.name,
       fileSize: fileSizeStr,
       kategoriNama,
       adminEmailSent: false,
       adminEmailError: null as string | null,
       authorEmailSent: false,
-      authorEmailError: "Jalur cabang tidak memakai email penulis; kontak pengirim adalah nomor WhatsApp.",
+      authorEmailError: null as string | null,
       timeline: [
         {
           status: "submitted",
@@ -198,7 +209,7 @@ export async function POST(req: NextRequest) {
       .from("submissions")
       .insert({
         nama,
-        email: emailPenampung,
+        email: emailPengirim,
         afiliasi: kelompok,
         judul,
         abstrak: abstrakPenampung,
@@ -235,7 +246,7 @@ export async function POST(req: NextRequest) {
       submission: {
         trackingCode,
         nama,
-        email: emailPenampung,
+        email: emailPengirim,
         hp,
         afiliasi: kelompok,
         tipeNaskah: "Tulisan Kelompok Fiqh Kontemporer",
@@ -253,11 +264,27 @@ export async function POST(req: NextRequest) {
       console.error("Email submission kelompok fiqh ke admin gagal:", adminEmailResult.error);
     }
 
+    // 8b. Kirim email konfirmasi ke pengirim, pola yang sama dengan
+    // route utama. Kegagalannya hanya tercatat di metadata dan log,
+    // tidak menggagalkan pengiriman naskah.
+    const authorEmailResult = await sendConfirmationEmailToAuthor({
+      authorEmail: emailPengirim,
+      authorName: nama,
+      title: judul,
+      trackingCode,
+      customTemplates,
+    });
+    if (!authorEmailResult.success) {
+      console.error("Email konfirmasi kelompok fiqh ke pengirim gagal:", authorEmailResult.error);
+    }
+
     // 9. Perbarui metadata dengan hasil pengiriman email
     const finalMetadata = {
       ...metadataPayload,
       adminEmailSent: adminEmailResult.success,
       adminEmailError: adminEmailResult.success ? null : adminEmailResult.error,
+      authorEmailSent: authorEmailResult.success,
+      authorEmailError: authorEmailResult.success ? null : authorEmailResult.error,
       timeline: [
         {
           status: "submitted",
@@ -280,6 +307,7 @@ export async function POST(req: NextRequest) {
       success: true,
       trackingCode,
       adminEmailSent: adminEmailResult.success,
+      authorEmailSent: authorEmailResult.success,
       message: adminEmailResult.success
         ? "Naskah berhasil terkirim ke redaksi. Simpan kode pelacakanmu."
         : "Naskah berhasil disimpan di sistem, namun pengiriman email otomatis terkendala. Sampaikan kode pelacakanmu ke dosen.",
