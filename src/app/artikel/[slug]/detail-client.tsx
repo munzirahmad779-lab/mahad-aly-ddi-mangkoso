@@ -10,7 +10,7 @@ import { dalamSeriKajianFathulQorib } from "@/lib/content-mappers";
 import ArticleCard from "@/components/articles/ArticleCard";
 import ReadingBeam from "@/components/common/ReadingBeam";
 import ViewCount from "@/components/common/ViewCount";
-import FotoUtuh from "@/components/common/FotoUtuh";
+import GambarAman from "@/components/common/GambarAman";
 import IsiTulisan from "@/components/common/IsiTulisan";
 
 interface ArticleDetailPageProps {
@@ -219,18 +219,16 @@ export default function ArticleDetailPage({ params, artikelAwal }: ArticleDetail
         <ReadingBeam targetRef={bodyRef} />
 
         {/* Foto utama artikel dari thumbnail_url basis data, bila ada.
-            Tampilan sadar orientasi lewat FotoUtuh: foto yang lebih
-            tinggi dari bingkai 16:9 (umumnya foto pemateri potret)
-            ditampilkan utuh di atas latar buram dari foto yang sama,
-            bukan dipotong dengan cover dari tambatan mana pun
-            (keluhan user 5 Des 2026: tambatan tengah memotong peci,
-            tambatan atas memotong dagu). */}
+            object-top wajib: foto pemateri umumnya potret, dan tambatan
+            tengah memotong kepala/peci beliau (keluhan user 5 Des 2026
+            pada foto artikel 84); tambatan atas menjaga kepala utuh,
+            yang terpotong bagian bawah foto. */}
         {article.imageUrl && (
           <figure className="relative aspect-video w-full overflow-hidden rounded-2xl border border-slate-200 shadow-sm bg-slate-100">
-            <FotoUtuh
+            <GambarAman
               src={article.imageUrl}
               alt={article.title}
-              className="absolute inset-0"
+              className="absolute inset-0 w-full h-full object-cover object-top"
             />
           </figure>
         )}

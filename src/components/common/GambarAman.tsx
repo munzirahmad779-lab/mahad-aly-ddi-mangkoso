@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type SyntheticEvent } from "react";
+import { useEffect, useState } from "react";
 
 // Sampul penanda resmi situs (gradasi hijau kampus + ikon buku terbuka)
 // dalam bentuk data URI, ditampilkan menggantikan gambar yang gagal
@@ -17,12 +17,6 @@ interface GambarAmanProps {
   alt: string;
   className?: string;
   loading?: "lazy" | "eager";
-  // Penangan muat diteruskan apa adanya; dipakai FotoUtuh untuk
-  // membaca ukuran asli gambar begitu selesai dimuat.
-  onLoad?: (e: SyntheticEvent<HTMLImageElement>) => void;
-  // Bila benar, elemen diberi atribut data-foto-utama="1" supaya
-  // komponen pembungkus dapat menemukannya di dalam DOM.
-  penandaUtama?: boolean;
 }
 
 // Pengganti langsung elemen img untuk gambar sampul: begitu muatan
@@ -33,8 +27,6 @@ export default function GambarAman({
   alt,
   className,
   loading,
-  onLoad,
-  penandaUtama,
 }: GambarAmanProps) {
   const [gagal, setGagal] = useState(false);
 
@@ -48,8 +40,6 @@ export default function GambarAman({
       alt={alt}
       className={className}
       loading={loading}
-      onLoad={onLoad}
-      data-foto-utama={penandaUtama ? "1" : undefined}
       onError={() => setGagal(true)}
     />
   );

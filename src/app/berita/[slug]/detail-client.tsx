@@ -6,7 +6,6 @@ import { notFound } from "next/navigation";
 import { useArticles } from "@/context/ArticleContext";
 import ViewCount from "@/components/common/ViewCount";
 import GambarAman from "@/components/common/GambarAman";
-import FotoUtuh from "@/components/common/FotoUtuh";
 import { PanelSaran } from "@/components/common/PanelSaran";
 import IsiTulisan from "@/components/common/IsiTulisan";
 import {
@@ -113,16 +112,13 @@ export default function BeritaDetailPage({ params, beritaAwal }: BeritaDetailPag
       </section>
 
       <div className="max-w-[46rem] mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
-        {/* Gambar Utama Berita (Opsional). Tampilan sadar orientasi
-            lewat FotoUtuh, pola yang sama dengan foto utama artikel:
-            foto yang lebih tinggi dari bingkai ditampilkan utuh di
-            atas latar buram, bukan dipotong. */}
+        {/* Gambar Utama Berita (Opsional) */}
         {item.imageUrl && (
           <div className="relative aspect-video w-full rounded-2xl overflow-hidden border border-slate-200 shadow-md bg-slate-100">
-            <FotoUtuh
+            <GambarAman
               src={item.imageUrl}
               alt={item.title}
-              className="absolute inset-0"
+              className="absolute inset-0 w-full h-full object-cover object-top"
             />
           </div>
         )}
