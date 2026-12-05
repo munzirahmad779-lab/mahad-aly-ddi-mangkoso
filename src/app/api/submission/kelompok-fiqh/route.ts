@@ -54,6 +54,8 @@ export async function POST(req: NextRequest) {
     const hpMentah = (formData.get("hp") as string)?.trim() || "";
     const hp = hpMentah.replace(/[^\d+]/g, "");
     const kelompok = (formData.get("kelompok") as string)?.trim();
+    const sebagai = (formData.get("sebagai") as string)?.trim() || "";
+    const angkatanMentah = (formData.get("angkatan") as string)?.trim() || "";
     const judul = (formData.get("judul") as string)?.trim();
     const originalitas = formData.get("originalitas");
     const file = formData.get("file") as File | null;
@@ -64,6 +66,21 @@ export async function POST(req: NextRequest) {
     }
     if (!originalitas || originalitas === "false") {
       return json(req, { error: "Anda wajib mencentang pernyataan keaslian naskah." }, 400);
+    }
+
+    // 1b. Jalur alumni wajib menyertakan angkatan 1 sampai 7, disimpan
+    // pada metadata. Jalur mahasiswa memakai kelompok, bukan angkatan,
+    // dan perilakunya tidak berubah sama sekali.
+    const dariAlumni = /^alumni/i.test(sebagai) || /^alumni/i.test(kelompok);
+    let angkatan: string | null = null;
+    if (angkatanMentah) {
+      const cocokAngkatan = angkatanMentah.match(/^(?:angkatan\s*)?([1-7])$/i);
+      if (cocokAngkatan) {
+        angkatan = `Angkatan ${cocokAngkatan[1]}`;
+      }
+    }
+    if (dariAlumni && !angkatan) {
+      return json(req, { error: "Angkatan wajib diisi untuk pengirim alumni. Pilih Angkatan 1 sampai 7." }, 400);
     }
 
     // 2. Validasi nomor WhatsApp sederhana: 9 sampai 15 digit
@@ -159,6 +176,7 @@ export async function POST(req: NextRequest) {
       tipeNaskah: "Tulisan Kelompok Fiqh Kontemporer",
       hp,
       kelompok,
+      ...(dariAlumni && angkatan ? { angkatan } : {}),
       emailPenampung,
       fileName: file.name,
       fileSize: fileSizeStr,
